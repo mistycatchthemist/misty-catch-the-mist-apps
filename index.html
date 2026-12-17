@@ -1,92 +1,222 @@
 
-const RESTAURANT_LAT = 28.424809;
-const RESTAURANT_LNG = 77.340890;
-const MAX_DISTANCE_KM = 3;
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Misty Catch The Mist - Food Ordering</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#fff7ed;color:#292323}
+header{background:#b83220;color:white;text-align:center;padding:25px 12px}
+header h1{margin:0 0 10px}
+.container{padding:18px;max-width:1000px;margin:auto}
+input,button,select{font:inherit;padding:13px;border-radius:9px}
+input,select{width:100%;border:1px solid #ccc;margin:6px 0}
+button{border:0;background:#b83220;color:white;cursor:pointer}
+.categories{display:flex;gap:8px;overflow-x:auto;margin:15px 0}
+.categories button{white-space:nowrap;border-radius:25px}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.item,.panel{background:white;padding:14px;border-radius:15px;box-shadow:0 3px 12px #ddd}
+.food-img{font-size:55px;text-align:center;background:#fff0e5;padding:20px;border-radius:12px}
+.price{color:#b83220;font-weight:bold;font-size:20px}
+.item button{width:100%;margin-top:8px}
+.cart,.panel{margin-top:25px;padding:20px}
+.cart-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0}
+.total{font-size:22px;font-weight:bold}
+#mapBtn{display:block;text-align:center;padding:14px;background:#168b9a;color:white;border-radius:9px;text-decoration:none;margin:10px 0}
+.small{font-size:13px;color:#666}
+@media(max-width:420px){.menu{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
 
-function distanceKM(lat1, lon1, lat2, lon2) {
-  const R = 6371;
-  const rad = x => x * Math.PI / 180;
+<header>
+<h1>🍽️ Misty Catch The Mist</h1>
+<p>Fresh Food • Best Taste • Happy Moments</p>
+<p>📍 Faridabad, Haryana</p>
+</header>
 
-  const dLat = rad(lat2 - lat1);
-  const dLon = rad(lon2 - lon1);
+<div class="container">
+<input id="search" placeholder="खाना खोजें..." oninput="render()">
 
-  const a =
-    Math.sin(dLat/2)**2 +
-    Math.cos(rad(lat1)) *
-    Math.cos(rad(lat2)) *
-    Math.sin(dLon/2)**2;
+<h2>Food Categories</h2>
+<div class="categories" id="categories"></div>
 
-  return 2 * R * Math.atan2(
-    Math.sqrt(a), Math.sqrt(1-a)
-  );
+<h2>Our Menu 🍕</h2>
+<div class="menu" id="menu"></div>
+
+<div class="cart">
+<h2>🛒 Your Cart</h2>
+<div id="cartItems">Cart खाली है</div>
+<p class="total" id="total">Total: ₹0</p>
+</div>
+
+<div class="panel">
+<h2>📦 Place Your Order</h2>
+<form id="orderForm">
+<input id="customer" placeholder="आपका नाम" required>
+<input id="phone" placeholder="मोबाइल नंबर" type="tel" required>
+<input id="address" placeholder="पूरा डिलीवरी पता" required>
+<button type="submit" style="width:100%">Check Location & Order</button>
+</form>
+<a id="mapBtn" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=28.424809,77.340890">📍 Google Maps खोलें</a>
+<p class="small">डिलीवरी केवल रेस्टोरेंट से 3 KM के अंदर उपलब्ध है। Location permission जरूरी है।</p>
+</div>
+
+<div class="panel">
+<h2>⚙️ Admin - Manage Menu</h2>
+<input id="foodName" placeholder="Food Name">
+<input id="foodPrice" type="number" placeholder="Price">
+<input id="foodCategory" placeholder="Category">
+<input id="foodEmoji" placeholder="Food Emoji (जैसे 🍕)">
+<button onclick="addFood()" style="width:100%">Add New Food</button>
+<p class="small">नया खाना जोड़ने के लिए जानकारी भरें।</p>
+</div>
+</div>
+
+<script>
+const RESTAURANT_LAT=28.424809;
+const RESTAURANT_LNG=77.340890;
+const MAX_DISTANCE_KM=3;
+const WHATSAPP="919315149132";
+
+let foods=[
+{name:"Veg Momos",price:80,category:"Chinese",emoji:"🥟"},
+{name:"Chole Bhature",price:100,category:"Indian",emoji:"🍛"},
+{name:"Pizza",price:120,category:"Fast Food",emoji:"🍕"},
+{name:"Burger",price:80,category:"Fast Food",emoji:"🍔"},
+{name:"Poori Sabji",price:70,category:"Indian",emoji:"🍽️"},
+{name:"Cold Coffee",price:60,category:"Drinks",emoji:"🥤"},
+{name:"Paneer Chilli",price:140,category:"Chinese",emoji:"🥘"},
+{name:"Paratha",price:50,category:"Indian",emoji:"🫓"}
+];
+
+let cart={};
+let activeCategory="All";
+
+function render(){
+ const cats=["All",...new Set(foods.map(f=>f.category))];
+ document.getElementById("categories").innerHTML=cats.map(c=>
+ `<button onclick="activeCategory='${c}';render()"
+ style="background:${activeCategory===c?'#b83220':'#ffe5d5'};
+ color:${activeCategory===c?'white':'black'}">${c}</button>`
+ ).join("");
+
+ const q=document.getElementById("search").value.toLowerCase();
+ const list=foods.map((f,i)=>({...f,index:i})).filter(f=>
+ (activeCategory==="All"||f.category===activeCategory)&&
+ f.name.toLowerCase().includes(q));
+
+ document.getElementById("menu").innerHTML=list.map(f=>`
+ <div class="item">
+ <div class="food-img">${f.emoji}</div>
+ <h3>${f.name}</h3>
+ <p class="price">₹${f.price}</p>
+ <button onclick="addCart(${f.index})">Add to Cart +</button>
+ </div>`).join("");
+ showCart();
 }
 
-document.getElementById("orderForm")
-.addEventListener("submit", function(e) {
-  e.preventDefault();
+function addCart(i){
+ cart[i]=(cart[i]||0)+1;
+ showCart();
+}
 
-  const name = document.getElementById("customer").value.trim();
-  const phone = document.getElementById("phone").value.trim();
-  const address = document.getElementById("address").value.trim();
+function showCart(){
+ let ids=Object.keys(cart);
+ document.getElementById("cartItems").innerHTML=ids.length?
+ ids.map(i=>`
+ <div class="cart-row">
+ <span>${foods[i].name} × ${cart[i]}</span>
+ <span>₹${foods[i].price*cart[i]}
+ <button onclick="cart[${i}]--;if(cart[${i}]<=0)delete cart[${i}];showCart()">−</button>
+ </span>
+ </div>`).join(""):"Cart खाली है";
 
-  const ids = Object.keys(cart);
+ let total=ids.reduce((s,i)=>s+foods[i].price*cart[i],0);
+ document.getElementById("total").innerText="Total: ₹"+total;
+}
 
-  if (!ids.length) {
-    alert("पहले Cart में खाना जोड़ें।");
-    return;
-  }
+function addFood(){
+ let name=document.getElementById("foodName").value.trim();
+ let price=Number(document.getElementById("foodPrice").value);
+ let category=document.getElementById("foodCategory").value.trim();
+ let emoji=document.getElementById("foodEmoji").value.trim()||"🍽️";
+ if(!name||!price||price<1||!category){
+ alert("सभी जानकारी भरें");return;
+ }
+ foods.push({name,price,category,emoji});
+ render();
+ alert("Food added!");
+ document.getElementById("foodName").value="";
+ document.getElementById("foodPrice").value="";
+ document.getElementById("foodCategory").value="";
+ document.getElementById("foodEmoji").value="";
+}
 
-  if (!name || !phone || !address) {
-    alert("सभी जानकारी भरें।");
-    return;
-  }
+function distanceKM(lat1,lon1,lat2,lon2){
+ const R=6371;
+ const rad=x=>x*Math.PI/180;
+ const dLat=rad(lat2-lat1),dLon=rad(lon2-lon1);
+ const a=Math.sin(dLat/2)**2+
+ Math.cos(rad(lat1))*Math.cos(rad(lat2))*
+ Math.sin(dLon/2)**2;
+ return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
 
-  if (!navigator.geolocation) {
-    alert("आपका फोन Location सपोर्ट नहीं करता।");
-    return;
-  }
+document.getElementById("orderForm").addEventListener("submit",function(e){
+ e.preventDefault();
 
-  navigator.geolocation.getCurrentPosition(function(position) {
+ const name=document.getElementById("customer").value.trim();
+ const phone=document.getElementById("phone").value.trim();
+ const address=document.getElementById("address").value.trim();
+ const ids=Object.keys(cart);
 
-    const distance = distanceKM(
-      RESTAURANT_LAT,
-      RESTAURANT_LNG,
-      position.coords.latitude,
-      position.coords.longitude
-    );
+ if(!ids.length){alert("पहले Cart में खाना जोड़ें");return}
+ if(!name||!phone||!address){alert("सभी जानकारी भरें");return}
+ if(!/^[0-9]{10}$/.test(phone)){alert("सही 10 अंकों का मोबाइल नंबर डालें");return}
+ if(!navigator.geolocation){alert("आपके फोन में Location उपलब्ध नहीं है");return}
 
-    if (distance > MAX_DISTANCE_KM) {
-      alert("माफ कीजिए! आपकी लोकेशन 3 KM डिलीवरी रेंज से बाहर है।");
-      return;
-    }
+ navigator.geolocation.getCurrentPosition(function(pos){
+ const lat=pos.coords.latitude;
+ const lng=pos.coords.longitude;
+ const distance=distanceKM(RESTAURANT_LAT,RESTAURANT_LNG,lat,lng);
 
-    let summary = ids.map(i =>
-      foods[i].name + " x " + cart[i] +
-      " = ₹" + (foods[i].price * cart[i])
-    ).join("\n");
+ document.getElementById("mapBtn").href=
+ "https://www.google.com/maps/dir/?api=1&destination="+
+ RESTAURANT_LAT+","+RESTAURANT_LNG+"&origin="+lat+","+lng;
 
-    let total = ids.reduce(
-      (s,i) => s + foods[i].price * cart[i], 0
-    );
+ if(distance>MAX_DISTANCE_KM){
+ alert("माफ कीजिए! आपकी Location रेस्टोरेंट से "+distance.toFixed(2)+" KM दूर है। केवल 3 KM तक ऑर्डर उपलब्ध हैं।");
+ return;
+ }
 
-    let message =
-      "MISTY CATCH THE MIST - NEW ORDER\n\n" +
-      "Customer: " + name + "\n" +
-      "Mobile: " + phone + "\n" +
-      "Address: " + address + "\n\n" +
-      summary +
-      "\n\nTotal: ₹" + total +
-      "\n\nDistance: " + distance.toFixed(2) + " KM";
+ const summary=ids.map(i=>
+ foods[i].name+" x "+cart[i]+" = ₹"+(foods[i].price*cart[i])
+ ).join("\n");
 
-    window.location.href =
-      "https://wa.me/919315149132?text=" +
-      encodeURIComponent(message);
+ const total=ids.reduce((s,i)=>s+foods[i].price*cart[i],0);
 
-  }, function(error) {
-    alert("ऑर्डर के लिए अपनी फोन Location ON करें और Location Permission दें।");
-  }, {
-    enableHighAccuracy: true,
-    timeout: 15000,
-    maximumAge: 0
-  });
+ const message=
+ "🍽️ MISTY CATCH THE MIST - NEW ORDER\n\n"+
+ "Customer: "+name+"\n"+
+ "Mobile: "+phone+"\n"+
+ "Address: "+address+"\n"+
+ "Distance: "+distance.toFixed(2)+" KM\n\n"+
+ "ORDER DETAILS:\n"+summary+
+ "\n\nTotal: ₹"+total+
+ "\nCustomer Location: https://www.google.com/maps?q="+lat+","+lng+
+ "\nPlease confirm my order.";
+
+ window.open("https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(message),"_blank");
+
+ },function(err){
+ alert("Location नहीं मिली। फोन की Location ON करें और Browser में Location Permission Allow करें।");
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 });
+
+render();
+</script>
+</body>
+</html>
