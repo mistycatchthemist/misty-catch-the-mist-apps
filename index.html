@@ -1,40 +1,395 @@
-"\n"+document.getElementById("total").innerText+"\n\nCustomer: "+name+"\nPhone: "+phone+"\nAddress: "+addr
-function placeOrder(){
-  let name = document.getElementById("customer").value.trim();
-  let phone = document.getElementById("phone").value.trim();
-  let address = document.getElementById("address").value.trim();
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Misty Catch The Mist - Food Ordering</title>
 
-  if(!Object.keys(cart).length){
-    alert("Please add food to cart");
-    return;
-  }
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#fff7ed;
+ color:#292323;
+}
+header{
+ background:#b83220;
+ color:white;
+ text-align:center;
+ padding:25px 12px;
+}
+header h1{margin:0;font-size:27px}
+header p{margin:10px 0}
+.container{padding:15px;max-width:1100px;margin:auto}
+input,button,select{
+ font:inherit;
+ padding:12px;
+ border-radius:9px;
+}
+input,select{
+ border:1px solid #ccc;
+ width:100%;
+ margin:5px 0;
+}
+button{
+ border:0;
+ background:#b83220;
+ color:white;
+ cursor:pointer;
+}
+button:active{opacity:.8}
+h2{margin-top:28px}
+.search{margin:15px 0}
+.categories{
+ display:flex;
+ gap:10px;
+ overflow-x:auto;
+ padding:8px 0;
+}
+.categories button{
+ white-space:nowrap;
+ background:#ffe0cc;
+ color:#222;
+ border-radius:25px;
+}
+.categories button.active{
+ background:#b83220;color:white;
+}
+.menu{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+.item{
+ background:white;
+ border-radius:15px;
+ padding:12px;
+ box-shadow:0 3px 12px #ddd;
+}
+.food-img{
+ height:115px;
+ background:#fff0e5;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ border-radius:12px;
+ font-size:65px;
+ overflow:hidden;
+}
+.food-img img{width:100%;height:100%;object-fit:cover}
+.item h3{margin:12px 0 5px}
+.price{color:#b83220;font-weight:bold;font-size:20px}
+.item button{width:100%;margin-top:8px}
+.panel{
+ background:white;
+ padding:18px;
+ border-radius:16px;
+ margin-top:25px;
+}
+.cart-item{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+ border-bottom:1px solid #eee;
+ padding:12px 0;
+}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{padding:6px 12px}
+.total{
+ font-size:21px;
+ font-weight:bold;
+ margin-top:15px;
+}
+.order-btn{width:100%;margin-top:12px;padding:15px}
+.admin{border:2px solid #eee}
+.admin button{margin-top:8px}
+.delete{background:#555}
+footer{
+ background:#292323;
+ color:white;
+ text-align:center;
+ padding:25px;
+ margin-top:30px;
+}
+@media(max-width:360px){
+ .menu{grid-template-columns:1fr}
+}
+</style>
+</head>
 
-  if(!name || !phone || !address){
-    alert("Please fill all details");
-    return;
-  }
+<body>
 
-  let summary = Object.keys(cart).map(i =>
-    foods[i].name + " x " + cart[i] +
-    " = ₹" + foods[i].price * cart[i]
-  ).join("\n");
+<header>
+<h1>🍽️ Misty Catch The Mist</h1>
+<p>Fresh Food • Best Taste • Happy Moments</p>
+<p>📍 Faridabad, Haryana</p>
+</header>
 
-  let total = Object.keys(cart).reduce(
-    (s,i) => s + foods[i].price * cart[i], 0
-  );
+<div class="container">
 
-  let message =
-    "🍽️ MISTY CATCH THE MIST - NEW ORDER\n\n" +
-    "Customer: " + name + "\n" +
-    "Mobile: " + phone + "\n" +
-    "Address: " + address + "\n\n" +
-    "ORDER DETAILS:\n" + summary +
-    "\n\nTotal: ₹" + total +
-    "\n\nPlease confirm my order.";
+<input class="search" id="search"
+placeholder="खाना खोजें..." oninput="render()">
 
-  let whatsappURL =
-    "https://wa.me/919315149132?text=" +
-    encodeURIComponent
+<h2>Food Categories</h2>
+<div class="categories" id="categories"></div>
 
+<h2>Our Menu 🍕</h2>
+<div class="menu" id="menu"></div>
 
-  
+<div class="panel">
+<h2>🛒 Your Cart</h2>
+<div id="cart">अभी कार्ट खाली है।</div>
+<div class="total" id="total">Total: ₹0</div>
+</div>
+
+<div class="panel">
+<h2>📦 Place Your Order</h2>
+
+<form id="orderForm">
+<input id="customer" placeholder="आपका नाम" required>
+<input id="phone" type="tel" placeholder="मोबाइल नंबर" required>
+<textarea id="address" placeholder="पूरा डिलीवरी पता"
+required style="width:100%;padding:12px;border-radius:9px;margin-top:8px"></textarea>
+
+<button class="order-btn" type="submit">
+WhatsApp पर Order करें
+</button>
+</form>
+</div>
+
+<div class="panel admin">
+<h2>⚙️ Admin - Manage Menu</h2>
+<p>यहाँ से नई डिश और कीमत जोड़ें।</p>
+
+<input id="newName" placeholder="Food Name">
+<input id="newPrice" type="number" min="1" placeholder="Price">
+<input id="newCategory" placeholder="Category (Indian, Chinese...)">
+<input id="newEmoji" placeholder="Food Emoji (जैसे 🍕)">
+<input id="newImage" placeholder="Image URL (Optional)">
+
+<button onclick="addFood()" style="width:100%">
++ Add New Food
+</button>
+
+<h3>Menu Management</h3>
+<div id="adminList"></div>
+</div>
+
+</div>
+
+<footer>
+<h3>Misty Catch The Mist</h3>
+<p>Thank you for visiting ❤️</p>
+<p>Faridabad, Haryana</p>
+</footer>
+
+<script>
+const WHATSAPP = "919315149132";
+
+const defaultFoods = [
+ {id:1,name:"Veg Momos",price:80,category:"Chinese",emoji:"🥟"},
+ {id:2,name:"Chole Bhature",price:100,category:"Indian",emoji:"🍛"},
+ {id:3,name:"Pizza",price:150,category:"Fast Food",emoji:"🍕"},
+ {id:4,name:"Burger",price:80,category:"Fast Food",emoji:"🍔"},
+ {id:5,name:"Paneer Chilli",price:140,category:"Chinese",emoji:"🥘"},
+ {id:6,name:"Poori Sabji",price:70,category:"Indian",emoji:"🍲"},
+ {id:7,name:"Cold Coffee",price:60,category:"Drinks",emoji:"🥤"},
+ {id:8,name:"Paratha",price:50,category:"Indian",emoji:"🫓"}
+];
+
+let foods = JSON.parse(localStorage.getItem("mistyFoods")) || defaultFoods;
+let cart = {};
+let selectedCategory = "All";
+
+function save(){
+ localStorage.setItem("mistyFoods",JSON.stringify(foods));
+}
+
+function renderCategories(){
+ let cats=["All",...new Set(foods.map(f=>f.category))];
+ document.getElementById("categories").innerHTML=cats.map(c=>
+ `<button class="${selectedCategory===c?'active':''}"
+ onclick="selectCategory('${c.replace(/'/g,"\\'")}')">${c}</button>`
+ ).join("");
+}
+
+function selectCategory(c){
+ selectedCategory=c;
+ render();
+}
+
+function render(){
+ renderCategories();
+
+ let q=document.getElementById("search").value.toLowerCase();
+
+ let list=foods.filter(f=>
+ (selectedCategory==="All" || f.category===selectedCategory) &&
+ f.name.toLowerCase().includes(q)
+ );
+
+ document.getElementById("menu").innerHTML=list.map(f=>`
+ <div class="item">
+ <div class="food-img">
+ ${f.image
+ ? `<img src="${escapeAttr(f.image)}" alt="${escapeAttr(f.name)}">`
+ : f.emoji || "🍽️"}
+ </div>
+ <h3>${escapeHTML(f.name)}</h3>
+ <div class="price">₹${f.price}</div>
+ <button onclick="addCart(${f.id})">Add to Cart +</button>
+ </div>
+ `).join("") || "<p>कोई खाना नहीं मिला।</p>";
+
+ renderCart();
+ renderAdmin();
+}
+
+function addCart(id){
+ cart[id]=(cart[id]||0)+1;
+ renderCart();
+}
+
+function changeQty(id,n){
+ cart[id]=(cart[id]||0)+n;
+ if(cart[id]<=0) delete cart[id];
+ renderCart();
+}
+
+function renderCart(){
+ let ids=Object.keys(cart);
+ let total=0;
+
+ if(!ids.length){
+ document.getElementById("cart").innerHTML="अभी कार्ट खाली है।";
+ }else{
+ document.getElementById("cart").innerHTML=ids.map(id=>{
+ let f=foods.find(x=>x.id==id);
+ if(!f) return "";
+ let amount=f.price*cart[id];
+ total+=amount;
+ return `
+ <div class="cart-item">
+ <div>${escapeHTML(f.name)}<br>₹${f.price} × ${cart[id]}</div>
+ <div class="qty">
+ <button onclick="changeQty(${id},-1)">−</button>
+ ${cart[id]}
+ <button onclick="changeQty(${id},1)">+</button>
+ </div>
+ </div>`;
+ }).join("");
+ }
+ total=ids.reduce((s,id)=>{
+ let f=foods.find(x=>x.id==id);
+ return s+(f?f.price*cart[id]:0);
+ },0);
+ document.getElementById("total").innerText="Total: ₹"+total;
+}
+
+function addFood(){
+ let name=document.getElementById("newName").value.trim();
+ let price=Number(document.getElementById("newPrice").value);
+ let category=document.getElementById("newCategory").value.trim();
+ let emoji=document.getElementById("newEmoji").value.trim()||"🍽️";
+ let image=document.getElementById("newImage").value.trim();
+
+ if(!name||!price||price<1||!category){
+ alert("Food Name, सही Price और Category भरें।");
+ return;
+ }
+
+ if(image && !/^https?:\/\//i.test(image)){
+ alert("Image URL http:// या https:// से शुरू होना चाहिए।");
+ return;
+ }
+
+ foods.push({
+ id:Date.now(),
+ name,price,category,emoji,image
+ });
+
+ save();
+
+ ["newName","newPrice","newCategory","newEmoji","newImage"]
+ .forEach(id=>document.getElementById(id).value="");
+
+ render();
+ alert("नई डिश जुड़ गई!");
+}
+
+function deleteFood(id){
+ if(!confirm("क्या आप यह डिश हटाना चाहते हैं?")) return;
+ foods=foods.filter(f=>f.id!==id);
+ delete cart[id];
+ save();
+ render();
+}
+
+function renderAdmin(){
+ document.getElementById("adminList").innerHTML=foods.map(f=>`
+ <div class="cart-item">
+ <span>${escapeHTML(f.name)} - ₹${f.price}</span>
+ <button class="delete" onclick="deleteFood(${f.id})">Delete</button>
+ </div>
+ `).join("");
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function escapeAttr(s){
+ return escapeHTML(s);
+}
+
+document.getElementById("orderForm").addEventListener("submit",function(e){
+ e.preventDefault();
+
+ let ids=Object.keys(cart);
+ if(!ids.length){
+ alert("पहले कार्ट में खाना जोड़ें।");
+ return;
+ }
+
+ let name=document.getElementById("customer").value.trim();
+ let phone=document.getElementById("phone").value.trim();
+ let address=document.getElementById("address").value.trim();
+
+ if(!name||!phone||!address){
+ alert("कृपया पूरी जानकारी भरें।");
+ return;
+ }
+
+ let total=0;
+ let summary=ids.map(id=>{
+ let f=foods.find(x=>x.id==id);
+ if(!f) return "";
+ let amount=f.price*cart[id];
+ total+=amount;
+ return f.name+" x "+cart[id]+" = Rs."+amount;
+ }).filter(Boolean).join("\n");
+
+ let message=
+ "🍽️ MISTY CATCH THE MIST - NEW ORDER\n\n"+
+ "Customer: "+name+"\n"+
+ "Mobile: "+phone+"\n"+
+ "Address: "+address+"\n\n"+
+ "ORDER DETAILS:\n"+summary+
+ "\n\nTotal: Rs."+total+
+ "\n\nPlease confirm my order.";
+
+ let url="https://wa.me/"+WHATSAPP+
+ "?text="+encodeURIComponent(message);
+
+ window.open(url,"_blank");
+});
+
+render();
+</script>
+</body>
+</html>
